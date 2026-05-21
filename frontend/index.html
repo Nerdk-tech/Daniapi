@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dani API — Plug intelligence into your WhatsApp bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0b14;
+  --bg2: #12101c;
+  --bg3: #1a1728;
+  --surface: #1e1b2e;
+  --surface2: #252238;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0eeff;
+  --text2: #9b96b8;
+  --text3: #6b6585;
+  --purple: #a855f7;
+  --pink: #ec4899;
+  --cyan: #22d3ee;
+  --grad: linear-gradient(135deg, #a855f7, #ec4899);
+  --grad2: linear-gradient(135deg, #a855f7, #22d3ee);
+  --glow: 0 0 40px rgba(168,85,247,0.25);
+  --radius: 14px;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 10px; }
+
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  opacity: 0.4;
+}
+/* ─── GLOW BLOBS ─── */
+.bg-blob {
+  position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0;
+}
+.blob1 { width: 600px; height: 600px; background: rgba(168,85,247,0.12); top: -200px; right: -100px; }
+.blob2 { width: 500px; height: 500px; background: rgba(236,72,153,0.08); bottom: 100px; left: -150px; }
+.blob3 { width: 400px; height: 400px; background: rgba(34,211,238,0.06); top: 50%; left: 40%; }
+
+/* ─── TYPOGRAPHY ─── */
+h1,h2,h3,h4,h5 { font-family: var(--font-head); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+
+/* ─── LAYOUT ─── */
+.container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px;
+  border-radius: 50px; font-family: var(--font-body); font-weight: 600; font-size: 15px;
+  cursor: pointer; border: none; text-decoration: none; transition: all 0.2s; white-space: nowrap;
+}
+.btn-primary {
+  background: var(--grad); color: white;
+  box-shadow: 0 4px 20px rgba(168,85,247,0.35);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(168,85,247,0.5); }
+.btn-outline {
+  background: transparent; color: var(--text);
+  border: 1.5px solid var(--border2);
+}
+.btn-outline:hover { border-color: rgba(168,85,247,0.5); background: rgba(168,85,247,0.08); }
+.btn-ghost { background: transparent; color: var(--text2); border: none; }
+.btn-ghost:hover { color: var(--text); }
+.btn-sm { padding: 8px 16px; font-size: 13px; }
+.btn-danger { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-success { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+
+/* ─── NAVBAR ─── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 16px 0;
+  border-bottom: 1px solid transparent;
+  transition: all 0.3s;
+}
+nav.scrolled {
+  background: rgba(13,11,20,0.85);
+  backdrop-filter: blur(20px);
+  border-color: var(--border);
+}
+.nav-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1100px; margin: 0 auto; padding: 0 24px;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-head); font-weight: 800; font-size: 20px;
+  text-decoration: none; color: var(--text);
+}
+.logo-icon {
+  width: 36px; height: 36px; background: var(--grad); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 16px; color: white; font-family: var(--font-head);
+}
+.nav-links { display: flex; align-items: center; gap: 8px; }
+.nav-link {
+  padding: 8px 14px; color: var(--text2); font-size: 14px; font-weight: 500;
+  text-decoration: none; border-radius: 8px; transition: all 0.2s;
+}
+.nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+#nav-auth-btn { font-size: 14px; }
+
+/* ─── HERO ─── */
+#hero {
+  min-height: 100vh; display: flex; align-items: center;
+  padding: 100px 0 60px;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25);
+  border-radius: 50px; padding: 6px 16px; font-size: 12px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--purple);
+  margin-bottom: 28px;
+}
+.hero-badge-dot {
+  width: 6px; height: 6px; background: var(--purple); border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+.hero-title {
+  font-size: clamp(48px, 10vw, 82px);
+  line-height: 1.0;
+  margin-bottom: 24px;
+}
+.hero-title .grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-title .grad-text2 {
+  background: var(--grad2);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-sub {
+  font-size: 18px; color: var(--text2); max-width: 520px; margin-bottom: 40px;
+  font-weight: 300; line-height: 1.7;
+}
+.hero-sub strong { color: var(--text); font-weight: 500; }
+.hero-btns { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hero-meta { margin-top: 60px; display: flex; gap: 40px; flex-wrap: wrap; }
+.hero-stat { }
+.hero-stat-num { font-family: var(--font-head); font-size: 28px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero-stat-label { font-size: 13px; color: var(--text3); margin-top: 2px; }
+
+/* ─── SECTION ─── */
+section { padding: 100px 0; position: relative; z-index: 1; }
+.section-label {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--purple); margin-bottom: 12px;
+}
+.section-title { font-size: clamp(32px, 5vw, 52px); margin-bottom: 16px; }
+.section-sub { font-size: 17px; color: var(--text2); max-width: 540px; font-weight: 300; line-height: 1.7; }
+
+/* ─── FEATURES ─── */
+.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 60px; }
+.feature-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px;
+  transition: all 0.3s;
+  position: relative; overflow: hidden;
+}
+.feature-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--grad); opacity: 0; transition: opacity 0.3s;
+}
+.feature-card:hover { border-color: rgba(168,85,247,0.3); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+.feature-card:hover::before { opacity: 0.04; }
+.feature-icon {
+  width: 44px; height: 44px; background: rgba(168,85,247,0.15); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 16px;
+}
+.feature-card h3 { font-size: 17px; margin-bottom: 8px; font-weight: 700; }
+.feature-card p { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+/* ─── API TYPES SECTION ─── */
+.api-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-top: 60px; }
+.api-type-card {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 20px; padding: 36px; position: relative; overflow: hidden;
+  transition: all 0.3s;
+}
+.api-type-card:hover { transform: translateY(-6px); box-shadow: var(--glow), 0 30px 60px rgba(0,0,0,0.3); }
+.api-type-card.featured { border-color: rgba(168,85,247,0.4); }
+.api-type-card.featured::after {
+  content: 'POPULAR';
+  position: absolute; top: 16px; right: 16px;
+  background: var(--grad); color: white;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  padding: 4px 10px; border-radius: 50px;
+}
+.api-type-icon { font-size: 40px; margin-bottom: 20px; display: block; }
+.api-type-card h3 { font-size: 22px; margin-bottom: 8px; }
+.api-type-card .type-desc { color: var(--text2); font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+.api-type-features { list-style: none; margin-bottom: 28px; }
+.api-type-features li {
+  font-size: 13px; color: var(--text2); padding: 6px 0;
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.api-type-features li:last-child { border: none; }
+.api-type-features li::before { content: '✓'; color: var(--purple); font-weight: 700; flex-shrink: 0; }
+
+/* ─── CODE SNIPPET ─── */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 24px; margin: 20px 0;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 13px; line-height: 1.7; overflow-x: auto; position: relative;
+}
+.code-block pre { white-space: pre-wrap; word-break: break-word; }
+.code-comment { color: var(--text3); }
+.code-key { color: #7dd3fc; }
+.code-string { color: #86efac; }
+.code-func { color: #c084fc; }
+.code-copy {
+  position: absolute; top: 12px; right: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text3); border-radius: 6px; padding: 4px 10px; font-size: 11px;
+  cursor: pointer; transition: all 0.2s;
+}
+.code-copy:hover { color: var(--text); border-color: var(--border2); }
+
+/* ─── PRICING ─── */
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 60px; }
+.pricing-card {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 20px; padding: 32px;
+}
+.pricing-card.featured {
+  border-color: rgba(168,85,247,0.5);
+  background: linear-gradient(135deg, rgba(168,85,247,0.08), rgba(236,72,153,0.04));
+  box-shadow: var(--glow);
+}
+.pricing-plan { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--purple); margin-bottom: 12px; }
+.pricing-price { font-family: var(--font-head); font-size: 48px; font-weight: 800; margin-bottom: 4px; }
+.pricing-price span { font-size: 18px; font-weight: 400; color: var(--text3); }
+.pricing-desc { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+.pricing-features { list-style: none; margin-bottom: 28px; }
+.pricing-features li { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; color: var(--text2); border-bottom: 1px solid var(--border); }
+.pricing-features li:last-child { border: none; }
+.pricing-features li .check { color: var(--purple); font-weight: 700; }
+
+/* ─── DIVIDER ─── */
+.divider { border: none; border-top: 1px solid var(--border); }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.modal-overlay.active { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 36px; width: 100%; max-width: 420px;
+  position: relative;
+  transform: translateY(20px); transition: transform 0.25s;
+}
+.modal-overlay.active .modal { transform: translateY(0); }
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  background: var(--surface2); border-radius: 8px; cursor: pointer; border: none;
+  color: var(--text3); font-size: 16px; transition: all 0.2s;
+}
+.modal-close:hover { color: var(--text); background: var(--surface); }
+.modal-title { font-size: 24px; font-weight: 800; font-family: var(--font-head); margin-bottom: 6px; }
+.modal-sub { font-size: 14px; color: var(--text2); margin-bottom: 28px; }
+
+/* ─── FORM ─── */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%; padding: 12px 16px; background: var(--surface);
+  border: 1.5px solid var(--border); border-radius: 10px;
+  color: var(--text); font-family: var(--font-body); font-size: 15px;
+  transition: border-color 0.2s; outline: none;
+}
+.form-input:focus { border-color: rgba(168,85,247,0.5); }
+.form-input::placeholder { color: var(--text3); }
+.form-divider {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 12px; color: var(--text3); margin: 20px 0;
+}
+.form-divider::before,.form-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.btn-google {
+  width: 100%; background: white; color: #1a1a1a; border: none;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 12px; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer;
+  transition: all 0.2s; font-family: var(--font-body);
+}
+.btn-google:hover { background: #f5f5f5; }
+.btn-google svg { width: 18px; height: 18px; flex-shrink: 0; }
+.form-switch { text-align: center; font-size: 13px; color: var(--text3); margin-top: 20px; }
+.form-switch a { color: var(--purple); cursor: pointer; text-decoration: none; font-weight: 500; }
+.form-switch a:hover { text-decoration: underline; }
+.form-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #f87171; margin-bottom: 16px; display: none; }
+.form-error.show { display: block; }
+.btn-full { width: 100%; justify-content: center; border-radius: 10px; padding: 14px; font-size: 16px; }
+
+/* ─── TABS ─── */
+.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+.tab-btn {
+  flex: 1; padding: 8px 16px; border-radius: 7px; border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--text3);
+  background: transparent; transition: all 0.2s;
+}
+.tab-btn.active { background: var(--bg2); color: var(--text); }
+
+/* ─── DASHBOARD ─── */
+#dashboard { display: none; }
+#dashboard.visible { display: block; }
+#landing.hidden { display: none; }
+
+.dash-layout { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: 240px; flex-shrink: 0; background: var(--bg2);
+  border-right: 1px solid var(--border); padding: 24px 0;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+  display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  display: flex; align-items: center; gap: 10px; padding: 0 20px 24px;
+  font-family: var(--font-head); font-weight: 800; font-size: 18px;
+  text-decoration: none; color: var(--text);
+  border-bottom: 1px solid var(--border); margin-bottom: 16px;
+}
+.sidebar-nav { flex: 1; padding: 0 12px; }
+.sidebar-link {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: 8px; color: var(--text2); font-size: 14px; font-weight: 500;
+  text-decoration: none; cursor: pointer; border: none; background: transparent;
+  width: 100%; text-align: left; transition: all 0.2s; margin-bottom: 2px;
+}
+.sidebar-link:hover { background: var(--surface); color: var(--text); }
+.sidebar-link.active { background: rgba(168,85,247,0.15); color: var(--purple); }
+.sidebar-link .icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-section { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); padding: 12px 12px 4px; margin-top: 8px; }
+.sidebar-bottom { padding: 16px 12px; border-top: 1px solid var(--border); }
+.sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; }
+.sidebar-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: white; overflow: hidden; flex-shrink: 0; }
+.sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-user-info .name { font-size: 13px; font-weight: 600; }
+.sidebar-user-info .plan { font-size: 11px; color: var(--purple); font-weight: 500; }
+
+/* Main content */
+.dash-main { margin-left: 240px; flex: 1; padding: 32px; min-height: 100vh; }
+.dash-header { margin-bottom: 32px; }
+.dash-header h1 { font-size: 28px; margin-bottom: 4px; }
+.dash-header p { color: var(--text2); font-size: 15px; }
+
+/* Stats row */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.stat-card .stat-label { font-size: 12px; color: var(--text3); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.stat-card .stat-val { font-family: var(--font-head); font-size: 32px; font-weight: 800; }
+.stat-card .stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+/* Key card */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.section-header h2 { font-size: 18px; }
+.keys-list { display: flex; flex-direction: column; gap: 12px; }
+.key-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.key-type-badge {
+  padding: 4px 10px; border-radius: 50px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0;
+}
+.key-type-badge.bot { background: rgba(168,85,247,0.15); color: var(--purple); }
+.key-type-badge.assistant { background: rgba(34,211,238,0.1); color: var(--cyan); }
+.key-info { flex: 1; min-width: 0; }
+.key-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.key-value {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text3);
+  background: var(--bg2); border-radius: 6px; padding: 4px 10px; display: inline-block;
+  border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.key-value:hover { border-color: var(--border2); color: var(--text2); }
+.key-meta { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+.key-stat { text-align: right; }
+.key-stat .val { font-family: var(--font-head); font-size: 20px; font-weight: 800; }
+.key-stat .lbl { font-size: 11px; color: var(--text3); }
+.key-actions { display: flex; gap: 8px; }
+.empty-state {
+  background: var(--surface); border: 1.5px dashed var(--border);
+  border-radius: var(--radius); padding: 48px; text-align: center; color: var(--text3);
+}
+.empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-size: 15px; margin-bottom: 20px; }
+
+/* Docs section */
+.docs-grid { display: grid; gap: 20px; }
+.docs-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+.docs-card h3 { font-size: 16px; margin-bottom: 12px; }
+.docs-card p { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 16px; }
+
+/* Create key modal */
+.type-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.type-option {
+  border: 1.5px solid var(--border); border-radius: 10px; padding: 14px;
+  cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.type-option:hover { border-color: rgba(168,85,247,0.4); }
+.type-option.selected { border-color: var(--purple); background: rgba(168,85,247,0.1); }
+.type-option .type-icon { font-size: 24px; margin-bottom: 6px; }
+.type-option .type-label { font-size: 13px; font-weight: 600; }
+.type-option .type-sublabel { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 50px; padding: 12px 20px; font-size: 14px; font-weight: 500;
+  z-index: 999; transition: transform 0.3s; white-space: nowrap;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: rgba(34,197,94,0.4); color: #4ade80; }
+.toast.error { border-color: rgba(239,68,68,0.4); color: #f87171; }
+
+/* Loading */
+.spinner {
+  width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: white; border-radius: 50%;
+  animation: spin 0.7s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── FOOTER ─── */
+footer {
+  background: var(--bg2); border-top: 1px solid var(--border);
+  padding: 60px 0 32px; position: relative; z-index: 1;
+}
+.footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 48px; }
+.footer-brand h3 { font-size: 20px; margin-bottom: 10px; }
+.footer-brand p { font-size: 14px; color: var(--text3); line-height: 1.6; max-width: 280px; }
+.footer-col h4 { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 16px; }
+.footer-col a { display: block; color: var(--text2); font-size: 14px; text-decoration: none; margin-bottom: 8px; transition: color 0.2s; }
+.footer-col a:hover { color: var(--purple); }
+.footer-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 24px; border-top: 1px solid var(--border); }
+.footer-bottom p { font-size: 13px; color: var(--text3); }
+
+/* ─── ANIMATIONS ─── */
+.fade-up { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+.fade-up.visible { opacity: 1; transform: translateY(0); }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 768px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+  .sidebar.open { transform: translateX(0); }
+  .dash-main { margin-left: 0; padding: 20px; }
+  .hero-meta { gap: 24px; }
+  .api-types { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .footer-grid { grid-template-columns: 1fr; }
+  .hero-title { font-size: 44px; }
+  .key-card { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+<div class="bg-blob blob3"></div>
+
+<!-- ─── TOAST ─── -->
+<div class="toast" id="toast"></div>
+
+<!-- ─── AUTH MODAL ─── -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('auth-modal')">✕</button>
+    <div id="auth-login">
+      <div class="modal-title">Welcome back</div>
+      <div class="modal-sub">Sign in to your Dani API account</div>
+      <div class="form-error" id="login-error"></div>
+      <button class="btn-google" onclick="handleGoogleAuth()">
+        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="form-divider">or</div>
+      <div class="form-group">
+        <label class="form-label">Email or Username</label>
+        <input class="form-input" id="login-id" type="text" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="login-pass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleLogin()">
+        <span id="login-btn-text">Sign in</span>
+      </button>
+      <div class="form-switch">No account? <a onclick="switchAuthMode('register')">Create one free</a></div>
+    </div>
+    <div id="auth-register" style="display:none">
+      <div class="modal-title">Create account</div>
+      <div class="modal-sub">Start with a free API key today</div>
+      <div class="form-error" id="register-error"></div>
+      <button class="btn-google" onclick="handleGoogleAuth()">
+        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="form-divider">or</div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="reg-email" type="email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Username <span style="color:var(--text3)">(optional)</span></label>
+        <input class="form-input" id="reg-username" type="text" placeholder="damini_dev">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="reg-pass" type="password" placeholder="min 8 characters">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleRegister()">
+        <span id="reg-btn-text">Create account</span>
+      </button>
+      <div class="form-switch">Already have one? <a onclick="switchAuthMode('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── CREATE KEY MODAL ─── -->
+<div class="modal-overlay" id="create-key-modal">
+  <div class="modal" style="max-width:460px">
+    <button class="modal-close" onclick="closeModal('create-key-modal')">✕</button>
+    <div class="modal-title">Generate API Key</div>
+    <div class="modal-sub">Choose a type and name for your key</div>
+    <div class="form-error" id="create-key-error"></div>
+    <div class="form-group">
+      <label class="form-label">Key Type</label>
+      <div class="type-selector">
+        <div class="type-option selected" data-type="bot" onclick="selectKeyType('bot')">
+          <div class="type-icon">🤖</div>
+          <div class="type-label">WhatsApp Bot</div>
+          <div class="type-sublabel">For bot integration</div>
+        </div>
+        <div class="type-option" data-type="assistant" onclick="selectKeyType('assistant')">
+          <div class="type-icon">💬</div>
+          <div class="type-label">Personal Assistant</div>
+          <div class="type-sublabel">For your own number</div>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Key Name</label>
+      <input class="form-input" id="new-key-name" type="text" placeholder="e.g. My Bot Key #1">
+    </div>
+    <div style="background:var(--surface);border-radius:10px;padding:14px;font-size:13px;color:var(--text2);margin-bottom:20px;">
+      ℹ️ Max <strong style="color:var(--text)">2 keys per type</strong> per account. The key is shown <strong style="color:var(--text)">once</strong> — copy it immediately.
+    </div>
+    <button class="btn btn-primary btn-full" onclick="handleCreateKey()">
+      <span id="create-btn-text">Generate Key</span>
+    </button>
+  </div>
+</div>
+
+<!-- ─── KEY REVEAL MODAL ─── -->
+<div class="modal-overlay" id="key-reveal-modal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-title" style="color:#4ade80">🎉 Key Created!</div>
+    <div class="modal-sub">Copy your key now. It will never be shown again in full.</div>
+    <div class="code-block" style="margin:20px 0">
+      <pre id="revealed-key" style="word-break:break-all;color:#86efac"></pre>
+      <button class="code-copy" onclick="copyRevealedKey()">Copy</button>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="closeModal('key-reveal-modal');loadKeys()">Done</button>
+  </div>
+</div>
+
+<!-- ─── LANDING PAGE ─── -->
+<div id="landing">
+
+<!-- Navbar -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <a class="nav-logo" href="#">
+      <div class="logo-icon">D</div>
+      Dani API
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="#features">Features</a>
+      <a class="nav-link" href="#api-types">API Types</a>
+      <a class="nav-link" href="#docs">Docs</a>
+      <a class="nav-link" href="#pricing">Pricing</a>
+      <button class="btn btn-primary btn-sm" id="nav-auth-btn" onclick="openModal('auth-modal')">Get API Key →</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      Now in beta — Join waitlist
+    </div>
+    <h1 class="hero-title fade-up">
+      Plug<br>
+      <span class="grad-text">intelligence</span><br>
+      into your<br>
+      <span class="grad-text2">WhatsApp</span><br>
+      bot.
+    </h1>
+    <p class="hero-sub fade-up">
+      Dani API gives your WhatsApp bot a real brain — <strong>AI chat, image generation, voice notes, music, video gen,</strong> virtual numbers, OTP, and more. One API key. Everything included.
+    </p>
+    <div class="hero-btns fade-up">
+      <button class="btn btn-primary" onclick="openModal('auth-modal')">Start for free →</button>
+      <a class="btn btn-outline" href="#docs">Read the docs</a>
+    </div>
+    <div class="hero-meta">
+      <div class="hero-stat">
+        <div class="hero-stat-num">20+</div>
+        <div class="hero-stat-label">Capabilities</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">2</div>
+        <div class="hero-stat-label">API types</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">Free</div>
+        <div class="hero-stat-label">To start</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features">
+  <div class="container">
+    <div class="section-label">What Dani can do</div>
+    <h2 class="section-title fade-up">Everything your bot needs</h2>
+    <p class="section-sub fade-up">One key unlocks the full suite. No à la carte pricing. No surprise bills.</p>
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🧠</div>
+        <h3>AI Chat</h3>
+        <p>Multi-turn conversations powered by advanced language models. Context-aware, fast, and natural.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🎨</div>
+        <h3>Image Generation</h3>
+        <p>Generate stunning images from prompts. Edit existing images, remove backgrounds, apply styles.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🎵</div>
+        <h3>Music & Audio</h3>
+        <p>Search and stream music, text-to-speech, speech-to-text transcription in any language.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🎬</div>
+        <h3>Video Download</h3>
+        <p>Download YouTube, TikTok, and web videos. Auto-compress large files for WhatsApp limits.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">📱</div>
+        <h3>Virtual Numbers</h3>
+        <p>Generate temp phone numbers from 20+ countries for OTP verification. Real-time SMS inbox.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🔍</div>
+        <h3>Web Search</h3>
+        <p>Live web search, Wikipedia, weather, lyrics, and more — surfaced directly in chat.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🎮</div>
+        <h3>Games & Fun</h3>
+        <p>Trivia, riddles, roast battles, roleplay modes. Keep your users engaged and entertained.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">👥</div>
+        <h3>Group Tools</h3>
+        <p>Tag all, group management, VCF contact generation, and admin automation commands.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">⚡</div>
+        <h3>Always Updated</h3>
+        <p>New features added regularly. Your API key automatically gets access — no redeployment needed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- API Types -->
+<section id="api-types">
+  <div class="container">
+    <div class="section-label">Choose your integration</div>
+    <h2 class="section-title fade-up">Two ways to use Dani</h2>
+    <p class="section-sub fade-up">Whether you're building a public bot or a personal AI assistant, we have a key type for you.</p>
+    <div class="api-types">
+      <div class="api-type-card featured fade-up">
+        <span class="api-type-icon">🤖</span>
+        <h3>WhatsApp Bot Integration</h3>
+        <p class="type-desc">Add Dani's intelligence to your existing WhatsApp bot. Works with Baileys, WWebJS, and any other WA framework.</p>
+        <ul class="api-type-features">
+          <li>Full AI command suite via your bot prefix</li>
+          <li>Image, video, music generation & download</li>
+          <li>Virtual numbers & OTP reading</li>
+          <li>Group management tools</li>
+          <li>Games, roleplay, weather, lyrics</li>
+          <li>Up to 2 bot keys per account</li>
+        </ul>
+        <button class="btn btn-primary" onclick="openModal('auth-modal')">Get Bot Key →</button>
+      </div>
+      <div class="api-type-card fade-up">
+        <span class="api-type-icon">💬</span>
+        <h3>Personal Assistant</h3>
+        <p class="type-desc">Turn your own WhatsApp number into a smart AI assistant. Message Dani directly, no bot setup needed.</p>
+        <ul class="api-type-features">
+          <li>Personal AI chat &amp; memory</li>
+          <li>Voice note transcription</li>
+          <li>Image analysis &amp; generation</li>
+          <li>Quick web searches &amp; summaries</li>
+          <li>Reminders and productivity tools</li>
+          <li>Up to 2 assistant keys per account</li>
+        </ul>
+        <button class="btn btn-outline" onclick="openModal('auth-modal')">Get Assistant Key</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Docs / Integration -->
+<section id="docs" style="background:var(--bg2); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div class="section-label">Integration guide</div>
+    <h2 class="section-title fade-up">Up and running in minutes</h2>
+    <p class="section-sub fade-up">Drop in a few lines to connect your Baileys bot to the full Dani feature suite.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:48px;" class="docs-cols">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;font-family:var(--font-head)">1. Install & configure</h3>
+        <div class="code-block">
+          <button class="code-copy" onclick="copyCode(this)">Copy</button>
+          <pre><span class="code-comment"># Install axios in your bot project</span>
+npm install axios
+
+<span class="code-comment"># Add to your .env file</span>
+<span class="code-key">DANI_API_KEY</span>=<span class="code-string">dani_bot_your_key_here</span>
+<span class="code-key">DANI_API_URL</span>=<span class="code-string">https://your-dani-host.com/api/dani</span></pre>
+        </div>
+
+        <h3 style="font-size:18px;margin-bottom:16px;margin-top:28px;font-family:var(--font-head)">2. Create the helper</h3>
+        <div class="code-block">
+          <button class="code-copy" onclick="copyCode(this)">Copy</button>
+          <pre><span class="code-comment">// lib/daniApi.js</span>
+<span class="code-key">const</span> axios = require(<span class="code-string">'axios'</span>);
+
+<span class="code-key">const</span> dani = axios.create({
+  baseURL: process.env.DANI_API_URL,
+  headers: {
+    <span class="code-string">'X-Dani-Key'</span>: process.env.DANI_API_KEY
+  },
+  timeout: <span class="code-string">30000</span>
+});
+
+module.exports = dani;</pre>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;font-family:var(--font-head)">3. Use in your commands</h3>
+        <div class="code-block">
+          <button class="code-copy" onclick="copyCode(this)">Copy</button>
+          <pre><span class="code-comment">// commands/ai.js</span>
+<span class="code-key">const</span> dani = require(<span class="code-string">'../lib/daniApi'</span>);
+
+<span class="code-key">async function</span> <span class="code-func">aiCommand</span>(sock, chatId, msg) {
+  <span class="code-key">const</span> { data } = <span class="code-key">await</span> dani.post(
+    <span class="code-string">'/chat'</span>,
+    { message: msg.text, jid: chatId }
+  );
+  <span class="code-key">await</span> sock.sendMessage(chatId, {
+    text: data.reply
+  });
+}</pre>
+        </div>
+        <h3 style="font-size:18px;margin-bottom:16px;margin-top:28px;font-family:var(--font-head)">Supported endpoints</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/chat</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/image/generate</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/tts</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/stt</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/ytdl</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/otp/number</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/otp/messages</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/search</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/lyrics</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/weather</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/waifu</span>
+          <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-family:monospace;color:var(--text2)">/tiktok-views</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing">
+  <div class="container">
+    <div class="section-label">Simple pricing</div>
+    <h2 class="section-title fade-up">Free to start, scale when ready</h2>
+    <p class="section-sub fade-up">No credit card required to get started.</p>
+    <div class="pricing-grid">
+      <div class="pricing-card fade-up">
+        <div class="pricing-plan">Free</div>
+        <div class="pricing-price">$0 <span>/ month</span></div>
+        <div class="pricing-desc">Perfect for personal projects and testing.</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> 2 API keys (1 bot + 1 assistant)</li>
+          <li><span class="check">✓</span> All Dani features included</li>
+          <li><span class="check">✓</span> 500 calls / day</li>
+          <li><span class="check">✓</span> Community support</li>
+        </ul>
+        <button class="btn btn-outline btn-full" onclick="openModal('auth-modal')">Get started free</button>
+      </div>
+      <div class="pricing-card featured fade-up">
+        <div class="pricing-plan">Pro</div>
+        <div class="pricing-price">$9 <span>/ month</span></div>
+        <div class="pricing-desc">For serious bots and production use.</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> 4 API keys (2 bot + 2 assistant)</li>
+          <li><span class="check">✓</span> All features + priority access</li>
+          <li><span class="check">✓</span> 10,000 calls / day</li>
+          <li><span class="check">✓</span> Priority support</li>
+          <li><span class="check">✓</span> Usage analytics</li>
+        </ul>
+        <button class="btn btn-primary btn-full" onclick="openModal('auth-modal')">Start Pro →</button>
+      </div>
+      <div class="pricing-card fade-up">
+        <div class="pricing-plan">Enterprise</div>
+        <div class="pricing-price">Custom</div>
+        <div class="pricing-desc">High-volume bots with custom SLAs.</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> Unlimited keys</li>
+          <li><span class="check">✓</span> Custom rate limits</li>
+          <li><span class="check">✓</span> Dedicated infrastructure</li>
+          <li><span class="check">✓</span> SLA + dedicated support</li>
+        </ul>
+        <button class="btn btn-outline btn-full" onclick="openModal('auth-modal')">Contact us</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section style="text-align:center;padding:80px 0;">
+  <div class="container">
+    <h2 class="section-title fade-up" style="max-width:600px;margin:0 auto 20px">Ready to make your bot smarter?</h2>
+    <p class="section-sub fade-up" style="margin:0 auto 36px">Free to start. Your first key in under 30 seconds.</p>
+    <button class="btn btn-primary" style="font-size:17px;padding:16px 32px;" onclick="openModal('auth-modal')">Get your free API key →</button>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <h3>🤖 Dani API</h3>
+        <p>The intelligence layer for WhatsApp bots. Built by Damini Codesphere.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#api-types">API Types</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#docs">Documentation</a>
+      </div>
+      <div class="footer-col">
+        <h4>Developers</h4>
+        <a href="#docs">Quick Start</a>
+        <a href="#docs">API Reference</a>
+        <a href="#" onclick="openModal('auth-modal')">Get API Key</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="https://daminicodes.zone.id" target="_blank">daminicodes.zone.id</a>
+        <a href="#">Damini Codesphere</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 Damini Codesphere. All rights reserved.</p>
+      <p style="color:var(--text3);font-size:12px;">Dani API v1.0</p>
+    </div>
+  </div>
+</footer>
+
+</div><!-- end #landing -->
+
+<!-- ─── DASHBOARD ─── -->
+<div id="dashboard">
+  <div class="dash-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <a class="sidebar-logo" href="#">
+        <div class="logo-icon">D</div>
+        Dani API
+      </a>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">Main</div>
+        <button class="sidebar-link active" onclick="showDashTab('overview')">
+          <span class="icon">📊</span> Overview
+        </button>
+        <button class="sidebar-link" onclick="showDashTab('keys')">
+          <span class="icon">🔑</span> API Keys
+        </button>
+        <button class="sidebar-link" onclick="showDashTab('docs')">
+          <span class="icon">📚</span> Documentation
+        </button>
+        <div class="sidebar-section" style="margin-top:8px">Resources</div>
+        <button class="sidebar-link" onclick="showDashTab('changelog')">
+          <span class="icon">⚡</span> Changelog
+        </button>
+        <a class="sidebar-link" href="https://daminicodes.zone.id" target="_blank">
+          <span class="icon">🌐</span> Damini Codesphere
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">
+          <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+          <div class="sidebar-user-info">
+            <div class="name" id="sidebar-name">Loading…</div>
+            <div class="plan" id="sidebar-plan">free</div>
+          </div>
+        </div>
+        <button class="sidebar-link" onclick="handleLogout()" style="margin-top:4px;color:#f87171">
+          <span class="icon">🚪</span> Sign out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="dash-main">
+
+      <!-- Overview Tab -->
+      <div id="tab-overview" class="dash-tab">
+        <div class="dash-header">
+          <h1>Good to see you, <span id="dash-first-name">friend</span> 👋</h1>
+          <p>Here's what's happening with your Dani API keys.</p>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Total Keys</div>
+            <div class="stat-val" id="stat-total-keys">—</div>
+            <div class="stat-sub">of 4 max</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Bot Keys</div>
+            <div class="stat-val" id="stat-bot-keys">—</div>
+            <div class="stat-sub">of 2 max</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Assistant Keys</div>
+            <div class="stat-val" id="stat-asst-keys">—</div>
+            <div class="stat-sub">of 2 max</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total API Calls</div>
+            <div class="stat-val" id="stat-total-calls">—</div>
+            <div class="stat-sub">all time</div>
+          </div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;">
+          <h3 style="font-size:15px;margin-bottom:12px;">🚀 Quick Actions</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="showDashTab('keys');openCreateKey()">Generate API Key</button>
+            <button class="btn btn-outline btn-sm" onclick="showDashTab('docs')">View Docs</button>
+            <button class="btn btn-outline btn-sm" onclick="showDashTab('changelog')">See What's New</button>
+          </div>
+        </div>
+        <div style="background:linear-gradient(135deg,rgba(168,85,247,0.1),rgba(236,72,153,0.06));border:1px solid rgba(168,85,247,0.2);border-radius:var(--radius);padding:24px;">
+          <h3 style="font-size:15px;margin-bottom:8px;">💡 Integration Tip</h3>
+          <p style="font-size:14px;color:var(--text2);line-height:1.6;">Pass your API key via the <code style="background:var(--bg2);border-radius:4px;padding:2px 6px;font-size:12px;">X-Dani-Key</code> header on every request to <code style="background:var(--bg2);border-radius:4px;padding:2px 6px;font-size:12px;">POST /api/dani/{endpoint}</code>. Check the docs tab for full examples.</p>
+        </div>
+      </div>
+
+      <!-- Keys Tab -->
+      <div id="tab-keys" class="dash-tab" style="display:none">
+        <div class="dash-header">
+          <h1>API Keys</h1>
+          <p>Manage your bot and assistant keys. Max 2 per type.</p>
+        </div>
+
+        <!-- Bot Keys -->
+        <div style="margin-bottom:32px">
+          <div class="section-header">
+            <div>
+              <h2>🤖 WhatsApp Bot Keys</h2>
+              <p style="font-size:13px;color:var(--text3);margin-top:4px">For integrating Dani into your WhatsApp bot</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openCreateKey('bot')">+ New Bot Key</button>
+          </div>
+          <div class="keys-list" id="bot-keys-list">
+            <div style="color:var(--text3);font-size:14px;padding:16px">Loading…</div>
+          </div>
+        </div>
+
+        <hr class="divider" style="margin:24px 0">
+
+        <!-- Assistant Keys -->
+        <div>
+          <div class="section-header">
+            <div>
+              <h2>💬 Personal Assistant Keys</h2>
+              <p style="font-size:13px;color:var(--text3);margin-top:4px">For using Dani as your personal WhatsApp AI</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openCreateKey('assistant')">+ New Assistant Key</button>
+          </div>
+          <div class="keys-list" id="assistant-keys-list">
+            <div style="color:var(--text3);font-size:14px;padding:16px">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Docs Tab -->
+      <div id="tab-docs" class="dash-tab" style="display:none">
+        <div class="dash-header">
+          <h1>Documentation</h1>
+          <p>Everything you need to integrate Dani into your bot.</p>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchDocTab('quickstart', this)">Quick Start</button>
+          <button class="tab-btn" onclick="switchDocTab('endpoints', this)">Endpoints</button>
+          <button class="tab-btn" onclick="switchDocTab('examples', this)">Examples</button>
+        </div>
+
+        <div id="doc-quickstart">
+          <div class="docs-card">
+            <h3>Authentication</h3>
+            <p>All API requests must include your Dani API key in the <code style="background:var(--bg2);border-radius:4px;padding:2px 6px;font-size:12px;">X-Dani-Key</code> header.</p>
+            <div class="code-block">
+              <button class="code-copy" onclick="copyCode(this)">Copy</button>
+              <pre>POST /api/dani/chat
+<span class="code-key">X-Dani-Key</span>: <span class="code-string">dani_bot_your_key_here</span>
+Content-Type: application/json
+
+{
+  <span class="code-key">"message"</span>: <span class="code-string">"What's the weather in Lagos?"</span>,
+  <span class="code-key">"jid"</span>: <span class="code-string">"2349120000000@s.whatsapp.net"</span>
+}</pre>
+            </div>
+          </div>
+          <div class="docs-card" style="margin-top:16px">
+            <h3>Baileys Integration (full example)</h3>
+            <div class="code-block">
+              <button class="code-copy" onclick="copyCode(this)">Copy</button>
+              <pre><span class="code-key">const</span> axios = require(<span class="code-string">'axios'</span>);
+
+<span class="code-key">const</span> DANI = axios.create({
+  baseURL: <span class="code-string">'https://YOUR_DOMAIN/api/dani'</span>,
+  headers: { <span class="code-string">'X-Dani-Key'</span>: process.env.DANI_KEY },
+  timeout: <span class="code-string">30000</span>
+});
+
+<span class="code-comment">// In your message handler:</span>
+sock.ev.on(<span class="code-string">'messages.upsert'</span>, <span class="code-key">async</span> ({ messages }) => {
+  <span class="code-key">const</span> m = messages[<span class="code-string">0</span>];
+  <span class="code-key">const</span> text = m.message?.conversation || <span class="code-string">''</span>;
+  <span class="code-key">const</span> chatId = m.key.remoteJid;
+
+  <span class="code-comment">// AI chat — "dani [question]"</span>
+  <span class="code-key">if</span> (text.toLowerCase().startsWith(<span class="code-string">'dani '</span>)) {
+    <span class="code-key">const</span> { data } = <span class="code-key">await</span> DANI.post(<span class="code-string">'/chat'</span>, {
+      message: text.slice(<span class="code-string">5</span>), jid: chatId
+    });
+    <span class="code-key">await</span> sock.sendMessage(chatId, { text: data.data.reply });
+  }
+
+  <span class="code-comment">// Image gen — "imagine [prompt]"</span>
+  <span class="code-key">if</span> (text.toLowerCase().startsWith(<span class="code-string">'imagine '</span>)) {
+    <span class="code-key">const</span> { data } = <span class="code-key">await</span> DANI.post(<span class="code-string">'/image/generate'</span>, {
+      prompt: text.slice(<span class="code-string">8</span>)
+    });
+    <span class="code-key">await</span> sock.sendMessage(chatId, {
+      image: { url: data.data.url }, caption: text.slice(<span class="code-string">8</span>)
+    });
+  }
+});</pre>
+            </div>
+          </div>
+        </div>
+
+        <div id="doc-endpoints" style="display:none">
+          <div class="docs-card">
+            <h3>Available Endpoints</h3>
+            <div style="overflow-x:auto">
+              <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--border);">
+                    <th style="text-align:left;padding:8px 12px;color:var(--text3);font-weight:600">Endpoint</th>
+                    <th style="text-align:left;padding:8px 12px;color:var(--text3);font-weight:600">Method</th>
+                    <th style="text-align:left;padding:8px 12px;color:var(--text3);font-weight:600">Description</th>
+                  </tr>
+                </thead>
+                <tbody id="endpoints-table">
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/chat</td><td style="padding:10px 12px;color:var(--purple)">POST</td><td style="padding:10px 12px;color:var(--text2)">AI chat response</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/image/generate</td><td style="padding:10px 12px;color:var(--purple)">POST</td><td style="padding:10px 12px;color:var(--text2)">Generate an image from prompt</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/tts</td><td style="padding:10px 12px;color:var(--purple)">POST</td><td style="padding:10px 12px;color:var(--text2)">Text to speech audio</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/stt</td><td style="padding:10px 12px;color:var(--purple)">POST</td><td style="padding:10px 12px;color:var(--text2)">Speech to text transcription</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/ytdl</td><td style="padding:10px 12px;color:var(--purple)">POST</td><td style="padding:10px 12px;color:var(--text2)">Download YouTube/TikTok video</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/otp/number</td><td style="padding:10px 12px;color:#22d3ee">GET</td><td style="padding:10px 12px;color:var(--text2)">Get virtual phone number</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/otp/messages</td><td style="padding:10px 12px;color:#22d3ee">GET</td><td style="padding:10px 12px;color:var(--text2)">Read SMS on virtual number</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/search</td><td style="padding:10px 12px;color:#22d3ee">GET</td><td style="padding:10px 12px;color:var(--text2)">Web search results</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/lyrics</td><td style="padding:10px 12px;color:#22d3ee">GET</td><td style="padding:10px 12px;color:var(--text2)">Song lyrics lookup</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/weather</td><td style="padding:10px 12px;color:#22d3ee">GET</td><td style="padding:10px 12px;color:var(--text2)">Current weather by city</td></tr>
+                  <tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 12px;font-family:monospace;color:#86efac">/waifu</td><td style="padding:10px 12px;color:#22d3ee">GET</td><td style="padding:10px 12px;color:var(--text2)">Random waifu image</td></tr>
+                  <tr><td style="padding:10px 12px;font-family:monospace;color:#86efac">/tiktok-views</td><td style="padding:10px 12px;color:var(--purple)">POST</td><td style="padding:10px 12px;color:var(--text2)">Boost TikTok video views</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="doc-examples" style="display:none">
+          <div class="docs-card">
+            <h3>Virtual Number + OTP Check</h3>
+            <div class="code-block">
+              <button class="code-copy" onclick="copyCode(this)">Copy</button>
+              <pre><span class="code-comment">// Get a US virtual number</span>
+<span class="code-key">const</span> { data: numData } = <span class="code-key">await</span> DANI.get(<span class="code-string">'/otp/number?country=US'</span>);
+<span class="code-key">const</span> number = numData.data.number;
+<span class="code-key">await</span> sock.sendMessage(chatId, { text: `Your number: ${number}` });
+
+<span class="code-comment">// Later, check SMS inbox</span>
+<span class="code-key">const</span> { data: msgData } = <span class="code-key">await</span> DANI.get(`<span class="code-string">/otp/messages?number=${number}</span>`);
+<span class="code-key">const</span> msgs = msgData.data.messages;
+<span class="code-key">if</span> (msgs.length) {
+  <span class="code-key">await</span> sock.sendMessage(chatId, { text: msgs[<span class="code-string">0</span>].text });
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Changelog Tab -->
+      <div id="tab-changelog" class="dash-tab" style="display:none">
+        <div class="dash-header">
+          <h1>Changelog</h1>
+          <p>Latest Dani updates and new features.</p>
+        </div>
+        <div id="changelog-content">
+          <div class="docs-card" style="margin-bottom:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <h3>v1.1 — Latest</h3>
+              <span style="font-size:12px;color:var(--purple);background:rgba(168,85,247,0.1);padding:3px 10px;border-radius:50px">May 2025</span>
+            </div>
+            <ul style="list-style:none;font-size:14px;color:var(--text2);line-height:2">
+              <li>✅ Fixed virtual numbers — added hs3x.com as 4th fallback source</li>
+              <li>✅ Fixed movie/ytdl command — was imported but not routed</li>
+              <li>✅ Fixed waifu command — now fully routed in main.js</li>
+              <li>✅ Fixed TikTok views command — now routed via dani ttviews</li>
+              <li>✅ Added natural language movie download trigger</li>
+              <li>✅ Improved OTP message fallback chain (if it still didn't work. we Will fix it again)</li>
+            </ul>
+          </div>
+          <div class="docs-card" style="margin-bottom:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <h3>v1.0 — Initial Release</h3>
+              <span style="font-size:12px;color:var(--text3);background:var(--surface2);padding:3px 10px;border-radius:50px">April 2025</span>
+            </div>
+            <ul style="list-style:none;font-size:14px;color:var(--text2);line-height:2">
+              <li>🚀 Launched Dani WhatsApp AI bot</li>
+              <li>🚀 AI chat, image gen, TTS, STT</li>
+              <li>🚀 Music, video, lyrics commands</li>
+              <li>🚀 Group tools, games, roleplay</li>
+              <li>🚀 OTP virtual numbers (20+ countries)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div><!-- end #dashboard -->
+
+<!-- ─── SCRIPTS ─── -->
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let currentUser = null;
+let authToken = localStorage.getItem('dani_token');
+let selectedKeyType = 'bot';
+
+const API = '/api';
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', async () => {
+  setupScrollNav();
+  setupIntersectionObserver();
+  if (authToken) await tryRestoreSession();
+});
+
+async function tryRestoreSession() {
+  try {
+    const res = await apiFetch('/auth/me');
+    if (res.user) {
+      currentUser = res.user;
+      enterDashboard();
+    }
+  } catch {
+    localStorage.removeItem('dani_token');
+    authToken = null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// NAV SCROLL
+// ═══════════════════════════════════════════════════════
+function setupScrollNav() {
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar')?.classList.toggle('scrolled', window.scrollY > 20);
+  });
+}
+
+function setupIntersectionObserver() {
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-up').forEach(el => io.observe(el));
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id)?.classList.add('active');
+}
+function closeModal(id) {
+  document.getElementById(id)?.classList.remove('active');
+}
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════
+function switchAuthMode(mode) {
+  document.getElementById('auth-login').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('auth-register').style.display = mode === 'register' ? 'block' : 'none';
+}
+
+async function handleLogin() {
+  const id = document.getElementById('login-id').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-btn-text');
+  if (!id || !pass) return showFormError(errEl, 'Please fill in all fields.');
+  btn.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await apiFetch('/auth/login', 'POST', { emailOrUsername: id, password: pass });
+    authToken = res.token;
+    localStorage.setItem('dani_token', authToken);
+    currentUser = res.user;
+    closeModal('auth-modal');
+    enterDashboard();
+  } catch (e) {
+    showFormError(errEl, e.message);
+  } finally { btn.textContent = 'Sign in'; }
+}
+
+async function handleRegister() {
+  const email = document.getElementById('reg-email').value.trim();
+  const username = document.getElementById('reg-username').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  const errEl = document.getElementById('register-error');
+  const btn = document.getElementById('reg-btn-text');
+  if (!email || !pass) return showFormError(errEl, 'Email and password are required.');
+  if (pass.length < 8) return showFormError(errEl, 'Password must be at least 8 characters.');
+  btn.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await apiFetch('/auth/register', 'POST', { email, username, password: pass });
+    authToken = res.token;
+    localStorage.setItem('dani_token', authToken);
+    currentUser = res.user;
+    closeModal('auth-modal');
+    enterDashboard();
+    showToast('Account created! Welcome to Dani API 🎉', 'success');
+  } catch (e) {
+    showFormError(errEl, e.message);
+  } finally { btn.textContent = 'Create account'; }
+}
+
+function handleGoogleAuth() {
+  // In production: use Google Identity Services button
+  // For now, show instructions
+  showToast('Set GOOGLE_CLIENT_ID in .env to enable Google auth', 'error');
+  // Uncomment below when Google client ID is configured:
+  // google.accounts.id.prompt();
+}
+
+function handleLogout() {
+  localStorage.removeItem('dani_token');
+  authToken = null;
+  currentUser = null;
+  leaveDashboard();
+}
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════
+function enterDashboard() {
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('dashboard').classList.add('visible');
+  populateSidebar();
+  loadStats();
+  loadKeys();
+}
+
+function leaveDashboard() {
+  document.getElementById('dashboard').classList.remove('visible');
+  document.getElementById('landing').classList.remove('hidden');
+}
+
+function populateSidebar() {
+  if (!currentUser) return;
+  const name = currentUser.username || currentUser.email.split('@')[0];
+  const firstName = name.split('_')[0];
+  document.getElementById('sidebar-name').textContent = name;
+  document.getElementById('sidebar-plan').textContent = currentUser.plan || 'free';
+  document.getElementById('dash-first-name').textContent = firstName;
+  const avatarEl = document.getElementById('sidebar-avatar');
+  if (currentUser.avatar) {
+    avatarEl.innerHTML = `<img src="${currentUser.avatar}" alt="avatar">`;
+  } else {
+    avatarEl.textContent = firstName[0].toUpperCase();
+  }
+  // Update nav button
+  const navBtn = document.getElementById('nav-auth-btn');
+  if (navBtn) navBtn.textContent = name;
+}
+
+function showDashTab(tab) {
+  document.querySelectorAll('.dash-tab').forEach(t => t.style.display = 'none');
+  document.getElementById(`tab-${tab}`).style.display = 'block';
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  event.currentTarget?.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════════
+async function loadStats() {
+  try {
+    const res = await apiFetch('/user/stats');
+    document.getElementById('stat-total-keys').textContent = res.totalKeys;
+    document.getElementById('stat-bot-keys').textContent = res.botKeys;
+    document.getElementById('stat-asst-keys').textContent = res.assistantKeys;
+    document.getElementById('stat-total-calls').textContent = res.totalCalls.toLocaleString();
+  } catch {}
+}
+
+// ═══════════════════════════════════════════════════════
+// KEYS
+// ═══════════════════════════════════════════════════════
+async function loadKeys() {
+  try {
+    const res = await apiFetch('/keys');
+    const botKeys = res.keys.filter(k => k.type === 'bot' && k.active);
+    const asstKeys = res.keys.filter(k => k.type === 'assistant' && k.active);
+    renderKeysList('bot-keys-list', botKeys, 'bot');
+    renderKeysList('assistant-keys-list', asstKeys, 'assistant');
+  } catch (e) {
+    console.error('loadKeys error', e);
+  }
+}
+
+function renderKeysList(containerId, keys, type) {
+  const el = document.getElementById(containerId);
+  if (!keys.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">${type === 'bot' ? '🤖' : '💬'}</div>
+        <p>No ${type === 'bot' ? 'bot' : 'assistant'} keys yet.</p>
+        <button class="btn btn-primary btn-sm" onclick="openCreateKey('${type}')">Generate First Key</button>
+      </div>`;
+    return;
+  }
+  el.innerHTML = keys.map(k => `
+    <div class="key-card" id="kcard-${k.id}">
+      <span class="key-type-badge ${k.type}">${k.type === 'bot' ? '🤖 Bot' : '💬 Assistant'}</span>
+      <div class="key-info">
+        <div class="key-name">${escHtml(k.name)}</div>
+        <div class="key-value" onclick="copyKeyValue('${escHtml(k.key)}')" title="Click to copy">
+          ${maskKey(k.key)}
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px">
+          Created ${timeAgo(k.created_at)} ${k.last_used ? '· Last used ' + timeAgo(k.last_used) : '· Never used'}
+        </div>
+      </div>
+      <div class="key-meta">
+        <div class="key-stat">
+          <div class="val">${k.calls_total.toLocaleString()}</div>
+          <div class="lbl">total calls</div>
+        </div>
+        <div class="key-stat">
+          <div class="val">${k.calls_today}</div>
+          <div class="lbl">today</div>
+        </div>
+      </div>
+      <div class="key-actions">
+        <button class="btn btn-sm btn-outline" onclick="copyKeyValue('${k.key}')">Copy</button>
+        <button class="btn btn-sm btn-danger" onclick="revokeKey('${k.id}')">Revoke</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function maskKey(key) {
+  if (key.length < 20) return key;
+  return key.slice(0, 20) + '••••••••••••' + key.slice(-4);
+}
+
+function copyKeyValue(key) {
+  navigator.clipboard.writeText(key).then(() => showToast('API key copied!', 'success'));
+}
+
+async function revokeKey(id) {
+  if (!confirm('Revoke this key? This cannot be undone.')) return;
+  try {
+    await apiFetch(`/keys/${id}`, 'DELETE');
+    showToast('Key revoked.', 'success');
+    loadKeys();
+    loadStats();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// CREATE KEY
+// ═══════════════════════════════════════════════════════
+function openCreateKey(preType) {
+  if (preType) selectKeyType(preType);
+  openModal('create-key-modal');
+}
+
+function selectKeyType(type) {
+  selectedKeyType = type;
+  document.querySelectorAll('.type-option').forEach(el => {
+    el.classList.toggle('selected', el.dataset.type === type);
+  });
+}
+
+async function handleCreateKey() {
+  const name = document.getElementById('new-key-name').value.trim();
+  const errEl = document.getElementById('create-key-error');
+  const btn = document.getElementById('create-btn-text');
+  if (!name) return showFormError(errEl, 'Please enter a name for your key.');
+  btn.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await apiFetch('/keys/create', 'POST', { type: selectedKeyType, name });
+    document.getElementById('new-key-name').value = '';
+    document.getElementById('revealed-key').textContent = res.key.key;
+    closeModal('create-key-modal');
+    openModal('key-reveal-modal');
+    loadStats();
+  } catch (e) {
+    showFormError(errEl, e.message);
+  } finally { btn.textContent = 'Generate Key'; }
+}
+
+function copyRevealedKey() {
+  const key = document.getElementById('revealed-key').textContent;
+  navigator.clipboard.writeText(key).then(() => showToast('Key copied!', 'success'));
+}
+
+// ═══════════════════════════════════════════════════════
+// DOCS TABS
+// ═══════════════════════════════════════════════════════
+function switchDocTab(tab, btn) {
+  document.getElementById('doc-quickstart').style.display = tab === 'quickstart' ? 'block' : 'none';
+  document.getElementById('doc-endpoints').style.display = tab === 'endpoints' ? 'block' : 'none';
+  document.getElementById('doc-examples').style.display = tab === 'examples' ? 'block' : 'none';
+  document.querySelectorAll('.tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════
+async function apiFetch(path, method = 'GET', body = null) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (authToken) opts.headers['Authorization'] = `Bearer ${authToken}`;
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function showFormError(el, msg) {
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+let toastTimer;
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function copyCode(btn) {
+  const code = btn.closest('.code-block').querySelector('pre').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+  );
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() / 1000 - ts;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+// Enter key on form inputs
+document.getElementById('login-pass')?.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+document.getElementById('reg-pass')?.addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+document.getElementById('new-key-name')?.addEventListener('keydown', e => { if (e.key === 'Enter') handleCreateKey(); });
+</script>
+</body>
+</html>
